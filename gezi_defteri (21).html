@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GG Gezi Rehberi</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.sidebar{background:#fff;border-right:1px solid #e8e8e5;padding:20px 14px;display:flex;flex-direction:column}
+.logo{font-size:16px;font-weight:600;margin-bottom:6px;color:#1a1a1a}
+.logo span{color:#1D9E75}
+.logo-sub{font-size:12px;color:#888;margin-bottom:24px}
+.nav-item{padding:9px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:#666;margin-bottom:3px;display:flex;align-items:center;gap:9px;transition:background 0.15s}
+.nav-item.active{background:#f0faf6;color:#0F6E56;font-weight:500}
+.nav-item:hover:not(.active){background:#f5f5f3}
+.nav-icon{font-size:15px;width:20px;text-align:center}
+.sidebar-section{font-size:11px;font-weight:600;color:#bbb;text-transform:uppercase;letter-spacing:0.06em;margin:16px 0 8px 12px}
+.country-item{padding:7px 12px;font-size:13px;color:#666;display:flex;align-items:center;justify-content:space-between;border-radius:6px}
+.country-badge{background:#f0faf6;color:#0F6E56;font-size:11px;padding:2px 7px;border-radius:10px;font-weight:500}
+.main{padding:28px 32px;overflow-y:auto}
+.section{display:none}.section.active{display:block}
+.page-title{font-size:22px;font-weight:600;margin-bottom:4px}
+.page-sub{font-size:14px;color:#888;margin-bottom:24px}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.stat{background:#fff;border:1px solid #e8e8e5;border-radius:10px;padding:16px}
+.stat-num{font-size:26px;font-weight:600;color:#1a1a1a}
+.stat-lbl{font-size:12px;color:#888;margin-top:3px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:28px}
+.country-card{background:#fff;border:1px solid #e8e8e5;border-radius:12px;padding:16px;cursor:pointer;transition:border-color 0.15s}
+.country-card:hover{border-color:#1D9E75}
+.cc-flag{font-size:28px;margin-bottom:8px}
+.cc-name{font-size:15px;font-weight:600;margin-bottom:3px}
+.cc-meta{font-size:12px;color:#888}
+.section-title{font-size:16px;font-weight:600;margin-bottom:14px}
+.place-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f0f0ee}
+.place-row:last-child{border-bottom:none}
+.place-cat{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.cat-restoran{background:#E1F5EE}
+.cat-kultur{background:#E6F1FB}
+.cat-bar{background:#FAEEDA}
+.cat-alisveris{background:#FBEAF0}
+.cat-doga{background:#EAF3DE}
+.cat-diger{background:#F1EFE8}
+.place-info{flex:1;min-width:0}
+.place-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.place-loc{font-size:12px;color:#888;margin-top:1px}
+.stars{color:#E89B1D;font-size:13px;flex-shrink:0}
+.place-del{background:none;border:none;color:#ccc;cursor:pointer;font-size:16px;padding:4px;border-radius:4px;flex-shrink:0}
+.place-del:hover{color:#E24B4A;background:#FCEBEB}
+/* Form */
+.form-card{background:#fff;border:1px solid #e8e8e5;border-radius:12px;padding:22px;max-width:560px}
+.form-row{margin-bottom:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:500;color:#666;margin-bottom:5px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid #e0e0dc;border-radius:8px;font-size:14px;background:#fff;color:#1a1a1a;font-family:inherit;transition:border-color 0.15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#1D9E75}
+textarea{resize:vertical;min-height:72px}
+.rating-row{display:flex;align-items:center;gap:6px;margin-bottom:16px}
+.rating-label{font-size:12px;font-weight:500;color:#666;margin-right:4px}
+.star-btn{font-size:22px;cursor:pointer;opacity:0.25;border:none;background:none;padding:0;line-height:1;transition:opacity 0.1s}
+.star-btn.lit{opacity:1}
+.btn{padding:9px 18px;border-radius:8px;border:1px solid #d0d0cc;background:#fff;font-size:14px;cursor:pointer;color:#1a1a1a;font-family:inherit;font-weight:500;transition:all 0.15s}
+.btn:hover{background:#f5f5f3}
+.btn-primary{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.btn-primary:hover{background:#0F6E56}
+.btn-row{display:flex;gap:10px;align-items:center}
+.toast{position:fixed;bottom:28px;right:28px;background:#1a1a1a;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:9999}
+.toast.show{opacity:1}
+.toast.error{background:#E24B4A}
+/* Harita */
+#map{width:100%;height:500px;border-radius:12px;overflow:hidden;border:1px solid #e8e8e5}
+.map-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.mf-btn{padding:6px 14px;border-radius:20px;border:1px solid #e0e0dc;background:#fff;font-size:12px;cursor:pointer;color:#666;transition:all 0.15s}
+.mf-btn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+/* Agent */
+.agent-wrap{max-width:640px}
+.agent-msg{background:#f5f5f3;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.7;color:#444;margin-bottom:12px}
+.agent-msg.user{background:#E1F5EE;color:#085041;text-align:right}
+.agent-input-row{display:flex;gap:10px;margin-top:4px}
+.agent-input-row input{flex:1}
+.loading-dots{display:inline-flex;gap:4px;align-items:center;padding:8px 0}
+.loading-dots span{width:6px;height:6px;border-radius:50%;background:#bbb;animation:bounce 1.2s infinite}
+.loading-dots span:nth-child(2){animation-delay:0.2s}
+.loading-dots span:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+/* Filter bar */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.filter-bar select{width:auto;padding:6px 10px;font-size:13px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid #e0e0dc;border-top-color:#1D9E75;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{text-align:center;padding:48px 0;color:#bbb;font-size:14px}
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:#e8e8e5;border-radius:2px}
+.tl-item{position:relative;margin-bottom:20px}
+.tl-dot{position:absolute;left:-21px;top:4px;width:12px;height:12px;border-radius:50%;background:#1D9E75;border:2px solid #fff;outline:2px solid #1D9E75}
+.tl-date{font-size:11px;font-weight:600;color:#1D9E75;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px}
+.tl-title{font-size:15px;font-weight:600;color:#1a1a1a;margin-bottom:2px}
+.tl-sub{font-size:13px;color:#888;line-height:1.5}
+.tl-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tl-badge{font-size:11px;padding:2px 8px;border-radius:10px;background:#f0faf6;color:#0F6E56;border:1px solid #9FE1CB}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">GG <span>Gezi Rehberi</span></div>
+    <div class="logo-sub">Seyahat defterim</div>
+
+    <div class="nav-item active" onclick="showSection('anasayfa',this)"><span class="nav-icon">🗺</span> Genel bakış</div>
+    <div class="nav-item" onclick="showSection('ekle',this)"><span class="nav-icon">＋</span> Yeni ekle</div>
+    <div class="nav-item" onclick="showSection('yerler',this)"><span class="nav-icon">📍</span> Tüm yerler</div>
+    <div class="nav-item" onclick="showSection('harita',this)"><span class="nav-icon">🌍</span> Harita</div>
+    <div class="nav-item" onclick="showSection('agent',this)"><span class="nav-icon">✦</span> Agent'a sor</div>
+
+    <div class="sidebar-section">Gezilen ülkeler</div>
+    <div id="sidebar-ulkeler"><div style="font-size:13px;color:#bbb;padding:6px 12px">Yükleniyor...</div></div>
+  </div>
+
+  <div class="main">
+
+    <!-- ANASAYFA -->
+    <div id="anasayfa" class="section active">
+      <div class="page-title">Genel bakış</div>
+      <div class="page-sub" id="anasayfa-sub">Veriler yükleniyor...</div>
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-num" id="stat-ulke">—</div><div class="stat-lbl">Ülke</div></div>
+        <div class="stat"><div class="stat-num" id="stat-sehir">—</div><div class="stat-lbl">Şehir</div></div>
+        <div class="stat"><div class="stat-num" id="stat-yer">—</div><div class="stat-lbl">Kayıtlı yer</div></div>
+
+      </div>
+      <div class="section-title">Gezi zaman çizelgesi</div>
+      <div id="yil-secici" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px"></div>
+      <div id="timeline-wrap" style="margin-bottom:28px"><div class="empty-state">Yükleniyor...</div></div>
+
+
+    </div>
+
+    <!-- YENİ EKLE -->
+    <div id="ekle" class="section">
+      <div class="page-title">Yeni yer ekle</div>
+      <div class="page-sub">Google Sheets'e otomatik kaydedilir</div>
+      <div class="form-card">
+        <div style="font-size:12px;color:#888;margin-bottom:14px;background:#f5f5f3;padding:8px 12px;border-radius:8px">
+          <span style="color:#1D9E75;font-weight:500">★ Zorunlu:</span> Ülke, şehir ve tarih &nbsp;·&nbsp; Diğer alanlar isteğe bağlı
+        </div>
+        <div class="form-grid">
+          <div><label>Ülke <span style="color:#1D9E75">*</span></label><input id="f-ulke" placeholder="İtalya" list="ulke-list"/><datalist id="ulke-list"></datalist></div>
+          <div><label>Şehir <span style="color:#1D9E75">*</span></label><input id="f-sehir" placeholder="Roma" list="sehir-list" onblur="geocodeSehir()"/><datalist id="sehir-list"></datalist></div>
+        </div>
+        <div><label>Ziyaret tarihi <span style="color:#1D9E75">*</span></label><input type="date" id="f-tarih"/></div>
+        <div style="height:1px;background:#f0f0ee;margin:16px 0"></div>
+        <div style="font-size:12px;color:#bbb;margin-bottom:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.05em">İsteğe bağlı detaylar</div>
+        <div class="form-row"><label>Yer adı</label><input id="f-ad" placeholder="Trattoria da Enzo (boş bırakabilirsin)"/></div>
+        <div class="form-grid">
+          <div><label>Kategori</label>
+            <select id="f-kat">
+              <option value="">— Seç —</option>
+              <option value="Restoran">🍽 Restoran</option>
+              <option value="Kafe / Bar">☕ Kafe / Bar</option>
+              <option value="Kültür / Müze">🏛 Kültür / Müze</option>
+              <option value="Alışveriş">🛍 Alışveriş</option>
+              <option value="Doğa / Park">🌿 Doğa / Park</option>
+              <option value="Diğer">📌 Diğer</option>
+            </select>
+          </div>
+          <div><label>Ekleyen</label>
+            <select id="f-ekleyen">
+              <option value="Gonca">👩 Gonca</option>
+              <option value="Gerçek">👨 Gerçek</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row"><label>Notlar</label><textarea id="f-not" placeholder="Bu yer hakkında notlarını yaz..."></textarea></div>
+        <div class="form-row"><label>✨ En iyi anımız</label><textarea id="f-an" placeholder="O anı hatırlatan bir cümle... (isteğe bağlı)" style="min-height:52px"></textarea></div>
+        <div class="form-row"><label>📷 Fotoğraf linki</label><input id="f-foto" placeholder="Google Drive paylaşım linki (isteğe bağlı)"/></div>
+        <div class="form-grid">
+          <div><label>Enlem (lat) <span id="lat-status" style="color:#1D9E75;font-size:11px"></span></label><input id="f-lat" placeholder="Şehirden otomatik" type="number" step="any" style="background:#fafaf8;color:#888"/></div>
+          <div><label>Boylam (lng)</label><input id="f-lng" placeholder="Şehirden otomatik" type="number" step="any" style="background:#fafaf8;color:#888"/></div>
+        </div>
+        <div style="margin:16px 0 6px">
+          <div class="rating-label" style="font-size:12px;font-weight:500;color:#666;margin-bottom:6px">Puanım</div>
+          <div class="rating-row">
+            <button class="star-btn" onclick="setRating(1)">★</button>
+            <button class="star-btn" onclick="setRating(2)">★</button>
+            <button class="star-btn" onclick="setRating(3)">★</button>
+            <button class="star-btn" onclick="setRating(4)">★</button>
+            <button class="star-btn" onclick="setRating(5)">★</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="save-btn" onclick="saveYer()">Kaydet → Sheets</button>
+          <button class="btn" onclick="clearForm()">Temizle</button>
+          <span id="save-status" style="font-size:13px;color:#888"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÜLKE DETAY -->
+    <div id="ulke-detail" class="section">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+        <button onclick="showSection('anasayfa',document.querySelectorAll('.nav-item')[0])" 
+          style="background:none;border:none;cursor:pointer;color:#888;font-size:13px;padding:0;font-family:inherit">← Geri</button>
+      </div>
+      <div class="page-title" id="ulke-detail-title"></div>
+      <div class="page-sub" id="ulke-detail-sub"></div>
+      <div id="ulke-detail-body"></div>
+    </div>
+
+    <!-- TÜM YERLER -->
+    <div id="yerler" class="section">
+      <div class="page-title">Tüm yerler</div>
+      <div class="page-sub">Google Sheets'ten canlı</div>
+      <div class="filter-bar">
+        <select onchange="filterYerler()" id="fil-ulke" style="width:auto;padding:6px 10px;font-size:13px"><option value="">Tüm ülkeler</option></select>
+        <select onchange="filterYerler()" id="fil-kat" style="width:auto;padding:6px 10px;font-size:13px"><option value="">Tüm kategoriler</option><option>Restoran</option><option>Kafe / Bar</option><option>Kültür / Müze</option><option>Alışveriş</option><option>Doğa / Park</option><option>Diğer</option></select>
+        <select onchange="filterYerler()" id="fil-puan" style="width:auto;padding:6px 10px;font-size:13px"><option value="">Tüm puanlar</option><option value="5">★★★★★</option><option value="4">★★★★+</option><option value="3">★★★+</option></select>
+        <button class="btn" onclick="loadYerler()" style="margin-left:auto;font-size:13px"><span class="spinner" id="refresh-spinner" style="display:none"></span>Yenile</button>
+      </div>
+      <div id="yerler-list"><div class="empty-state">Yükleniyor...</div></div>
+    </div>
+
+    <!-- HARİTA -->
+    <div id="harita" class="section">
+      <div class="page-title">Harita</div>
+      <div class="page-sub">Kayıtlı tüm yerler</div>
+      <div class="map-filters">
+        <button class="mf-btn active" onclick="mapFilter('all',this)">Tümü</button>
+        <button class="mf-btn" onclick="mapFilter('Restoran',this)">Restoran</button>
+        <button class="mf-btn" onclick="mapFilter('Kültür / Müze',this)">Kültür / Müze</button>
+        <button class="mf-btn" onclick="mapFilter('Kafe / Bar',this)">Kafe / Bar</button>
+        <button class="mf-btn" onclick="toggleRoute(this)" id="rota-btn">🗺 Rotayı göster</button>
+      </div>
+      <div id="map"></div>
+    </div>
+
+    <!-- AGENT -->
+    <div id="agent" class="section">
+      <div class="page-title">Agent'a sor</div>
+      <div class="page-sub">Seyahat defterine bakarak öneri ve analiz yapar</div>
+      <div class="agent-wrap">
+        <div id="agent-chat">
+          <div class="agent-msg">Merhaba! Seyahat defterine bakarak sana öneriler sunabilirim.<br><br>Şunları sorabilirsin: "En çok hangi ülkeyi sevmişim?", "Sonraki gezim için nereyi önerirsin?", "Roma'da başka nerelere gitmeliyim?"</div>
+        </div>
+        <div class="agent-input-row">
+          <input id="agent-q" placeholder="Bir şey sor..." onkeydown="if(event.key==='Enter')askAgent()"/>
+          <button class="btn btn-primary" onclick="askAgent()">Sor →</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbyqjm7qsYbWp06IJ-YIknN7cff9h3KBHF1XkvbELGm9C6yfxasHm0OR3cGHYe6LxtZWhA/exec';
+
+let allYerler = [];
+let leafletMap = null;
+let mapMarkers = [];
+let currentRating = 0;
+
+// --- UTILS ---
+function showToast(msg, isError=false){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError?' error':'');
+  setTimeout(()=>t.className='toast',3000);
+}
+
+function catEmoji(kat){
+  const map = {'Restoran':'🍽','Kafe / Bar':'☕','Kültür / Müze':'🏛','Alışveriş':'🛍','Doğa / Park':'🌿'};
+  return map[kat] || '📌';
+}
+function catClass(kat){
+  const map = {'Restoran':'cat-restoran','Kafe / Bar':'cat-bar','Kültür / Müze':'cat-kultur','Alışveriş':'cat-alisveris','Doğa / Park':'cat-doga'};
+  return map[kat] || 'cat-diger';
+}
+function starStr(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
+
+// --- NAV ---
+function showSection(id, el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(el) el.classList.add('active');
+  if(id==='harita') initMap();
+}
+
+// --- LOAD DATA ---
+function fetchAPI(params){
+  return new Promise((resolve, reject)=>{
+    const cb = 'cb_' + Date.now();
+    const url = API + '?' + new URLSearchParams({...params, callback: cb});
+    const script = document.createElement('script');
+    window[cb] = (data)=>{ delete window[cb]; script.remove(); resolve(data); };
+    script.onerror = ()=>{ delete window[cb]; script.remove(); reject(new Error('JSONP error')); };
+    script.src = url;
+    document.head.appendChild(script);
+    setTimeout(()=>{ if(window[cb]){ delete window[cb]; script.remove(); reject(new Error('Timeout')); }}, 10000);
+  });
+}
+
+async function postAPI(body){
+  const url = API + '?data=' + encodeURIComponent(JSON.stringify(body));
+  const res = await fetch(url, { method:'POST', body:'' });
+  return res.json();
+}
+
+async function loadAll(){
+  try {
+    const data = await fetchAPI({action:'getYerler'});
+    allYerler = Array.isArray(data) ? data.map(y => {
+      const clean = {};
+      Object.keys(y).forEach(k => { clean[k.trim()] = typeof y[k] === 'string' ? y[k].trim() : y[k]; });
+      return clean;
+    }) : [];
+    renderAnasayfa();
+    renderYerler();
+    renderSidebarUlkeler();
+    populateFilters();
+  } catch(e){
+    showToast('Sheets bağlantısı kurulamadı', true);
+  }
+}
+
+async function loadYerler(){
+  document.getElementById('refresh-spinner').style.display='inline-block';
+  await loadAll();
+  document.getElementById('refresh-spinner').style.display='none';
+}
+
+// --- ANASAYFA ---
+function renderAnasayfa(){
+  const ulkeler = [...new Set(allYerler.map(y=>String(y.ulke||'').trim()).filter(Boolean))];
+  const sehirler = [...new Set(allYerler.map(y=>String(y.sehir||'').trim()).filter(Boolean))];
+  document.getElementById('stat-ulke').textContent = ulkeler.length || '—';
+  document.getElementById('stat-sehir').textContent = sehirler.length || '—';
+  document.getElementById('stat-yer').textContent = allYerler.length || '—';
+  document.getElementById('anasayfa-sub').textContent = allYerler.length
+    ? `${ulkeler.length} ülke · ${sehirler.length} şehir · ${allYerler.length} kayıtlı yer`
+    : 'Henüz kayıt yok — Yeni ekle ile başla';
+
+  // Timeline
+  renderTimeline();
+
+
+}
+
+let activeYil = null;
+
+function renderTimeline(){
+  const wrap = document.getElementById('timeline-wrap');
+  const secici = document.getElementById('yil-secici');
+  if(!allYerler.length){wrap.innerHTML='<div class="empty-state">Henüz kayıt yok</div>';return;}
+
+  // Yıl bazlı gruplama
+  const yilMap = {};
+  allYerler.forEach(y=>{
+    const tarih = y.tarih||'';
+    if(!tarih) return;
+    const yil = tarih.substring(0,4);
+    const ay  = tarih.substring(0,7);
+    if(!yilMap[yil]) yilMap[yil] = {};
+    if(!yilMap[yil][ay]) yilMap[yil][ay] = [];
+    yilMap[yil][ay].push(y);
+  });
+
+  const yillar = Object.keys(yilMap).sort((a,b)=>b-a);
+  if(!yillar.length){wrap.innerHTML='<div class="empty-state">Tarih bilgisi olan kayıt yok</div>';return;}
+
+  if(!activeYil || !yilMap[activeYil]) activeYil = yillar[0];
+
+  // Yıl seçici butonlar
+  secici.innerHTML = yillar.map(y=>`
+    <button onclick="selectYil('${y}')" id="yil-btn-${y}"
+      style="padding:6px 18px;border-radius:20px;border:1px solid ${y===activeYil?'#1a1a1a':'#e0e0dc'};
+             background:${y===activeYil?'#1a1a1a':'transparent'};color:${y===activeYil?'#fff':'#666'};
+             font-size:13px;font-weight:${y===activeYil?'600':'400'};cursor:pointer;font-family:inherit;
+             transition:all 0.2s">
+      ${y}
+    </button>`).join('');
+
+  renderYilGorsel(activeYil, yilMap[activeYil]);
+}
+
+function selectYil(yil){
+  activeYil = yil;
+  renderTimeline();
+}
+
+function renderYilGorsel(yil, ayMap){
+  const wrap = document.getElementById('timeline-wrap');
+  const aylar = ['','Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const keys = Object.keys(ayMap).sort();
+
+  // Özet sayılar
+  const tumYerler = Object.values(ayMap).flat();
+  const ulkeSayisi = new Set(tumYerler.map(y=>y.ulke).filter(Boolean)).size;
+  const sehirSayisi = new Set(tumYerler.map(y=>y.sehir).filter(Boolean)).size;
+  const kayitSayisi = tumYerler.length;
+
+  // Ay blokları
+  const ayBloklari = keys.map(key=>{
+    const items = ayMap[key];
+    const ayNo = parseInt(key.split('-')[1]);
+    const ayAdi = aylar[ayNo]||key;
+    const ulkeMap = {};
+    items.forEach(y=>{
+      const u = y.ulke||'?';
+      if(!ulkeMap[u]) ulkeMap[u] = new Set();
+      if(y.sehir) ulkeMap[u].add(y.sehir);
+    });
+    const satirlar = Object.entries(ulkeMap).map(([u,s])=>
+      `<div style="color:#1a1a1a;font-size:14px;line-height:1.6">${u} <span style="color:#888">— ${[...s].join(', ')}</span></div>`
+    ).join('');
+    return `
+      <div style="display:grid;grid-template-columns:80px 1fr;gap:0;align-items:start;margin-bottom:0">
+        <div style="padding:18px 0 18px;border-right:1px solid #e8e8e5;padding-right:20px;text-align:right">
+          <div style="font-size:11px;font-weight:600;color:#1D9E75;text-transform:uppercase;letter-spacing:0.06em">${ayAdi}</div>
+        </div>
+        <div style="padding:14px 0 14px 24px;border-bottom:1px solid #f5f5f3;position:relative">
+          <div style="position:absolute;left:-5px;top:20px;width:10px;height:10px;border-radius:50%;background:#1D9E75;border:2px solid #fff;outline:1.5px solid #1D9E75"></div>
+          ${satirlar}
+        </div>
+      </div>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#e8e8e5;border-radius:10px;overflow:hidden;margin-bottom:28px">
+      <div style="background:#fff;padding:20px;text-align:center">
+        <div style="font-size:32px;font-weight:600;color:#1a1a1a;line-height:1">${ulkeSayisi}</div>
+        <div style="font-size:12px;color:#bbb;margin-top:4px;text-transform:uppercase;letter-spacing:0.06em">ülke</div>
+      </div>
+      <div style="background:#fff;padding:20px;text-align:center;border-left:1px solid #e8e8e5;border-right:1px solid #e8e8e5">
+        <div style="font-size:32px;font-weight:600;color:#1a1a1a;line-height:1">${sehirSayisi}</div>
+        <div style="font-size:12px;color:#bbb;margin-top:4px;text-transform:uppercase;letter-spacing:0.06em">şehir</div>
+      </div>
+      <div style="background:#fff;padding:20px;text-align:center">
+        <div style="font-size:32px;font-weight:600;color:#1a1a1a;line-height:1">${kayitSayisi}</div>
+        <div style="font-size:12px;color:#bbb;margin-top:4px;text-transform:uppercase;letter-spacing:0.06em">kayıt</div>
+      </div>
+    </div>
+    <div style="background:#fff;border:1px solid #e8e8e5;border-radius:10px;overflow:hidden">
+      ${ayBloklari}
+    </div>`;
+}
+
+function formatTarih(tarih){
+  if(!tarih) return '';
+  const aylar = ['','Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  const parts = String(tarih).split('-');
+  if(parts.length>=2) return (aylar[parseInt(parts[1])]||parts[1]) + ' ' + parts[0];
+  return tarih;
+}
+
+function flagEmoji(ulke){
+  const map = {'İtalya':'🇮🇹','Fransa':'🇫🇷','Yunanistan':'🇬🇷','İspanya':'🇪🇸','Portekiz':'🇵🇹','Almanya':'🇩🇪','İngiltere':'🇬🇧','Hollanda':'🇳🇱','Japonya':'🇯🇵','Amerika':'🇺🇸'};
+  return map[ulke] || '🌍';
+}
+
+function filterAndShow(ulke){
+  showSection('yerler', document.querySelectorAll('.nav-item')[2]);
+  document.getElementById('fil-ulke').value = ulke;
+  filterYerler();
+}
+
+// --- SIDEBAR ---
+function renderSidebarUlkeler(){
+  const ulkeler = [...new Set(allYerler.map(y=>String(y.ulke||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+  const el = document.getElementById('sidebar-ulkeler');
+  if(!ulkeler.length){el.innerHTML='<div style="font-size:13px;color:#bbb;padding:6px 12px">Henüz yok</div>';return;}
+  el.innerHTML = ulkeler.map(u=>{
+    const sayisi = allYerler.filter(y=>String(y.ulke||'').trim()===u).length;
+    return `<div class="country-item" style="cursor:pointer;border-radius:6px;transition:background 0.15s" 
+      onmouseover="this.style.background='#f5f5f3'" 
+      onmouseout="this.style.background=''" 
+      onclick="showUlkeDetail('${u.replace(/'/g,"\'")}')">
+      <span style="font-size:14px">${flagEmoji(u)} ${u}</span>
+      <span class="country-badge">${sayisi}</span>
+    </div>`;
+  }).join('');
+}
+
+function showUlkeDetail(ulke){
+  const yerler = allYerler.filter(y=>String(y.ulke||'').trim()===ulke);
+  const sehirler = [...new Set(yerler.map(y=>String(y.sehir||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+
+  // Şehir bazında grupla
+  const sehirIcerik = sehirler.map(s=>{
+    const sYerler = yerler.filter(y=>String(y.sehir||'').trim()===s);
+    const yerListesi = sYerler.filter(y=>y.yer_adi).map(y=>{
+      const tarihStr = y.tarih ? `<span style="font-size:11px;color:#bbb;margin-left:6px">${formatTarih(y.tarih)}</span>` : '';
+      const eBg = y.ekleyen==='Gerçek'?'#E6F1FB':'#FBEAF0';
+      const eClr = y.ekleyen==='Gerçek'?'#185FA5':'#993556';
+      const eIcon = y.ekleyen==='Gerçek'?'👨':'👩';
+      const ekleyenBadge = y.ekleyen ? `<span style="font-size:11px;padding:1px 7px;border-radius:10px;font-weight:500;background:${eBg};color:${eClr}">${eIcon} ${y.ekleyen}</span>` : '';
+      const fotoBtn = y.fotograf ? `<a href="${y.fotograf}" target="_blank" style="font-size:11px;color:#1D9E75;text-decoration:none;display:flex;align-items:center;gap:3px;margin-top:4px">📷 Fotoğrafı gör</a>` : '';
+      const enIyiAn = y.en_iyi_an ? `<div style="font-size:12px;color:#BA7517;margin-top:4px;font-style:italic;background:#FAEEDA;padding:4px 8px;border-radius:6px">✨ ${y.en_iyi_an}</div>` : '';
+      return `<div style="padding:10px 0;border-bottom:1px solid #f0f0ee">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:14px">${catEmoji(y.kategori)}</span>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:500;display:flex;align-items:center;flex-wrap:wrap;gap:4px">${y.yer_adi}${tarihStr}${ekleyenBadge}</div>
+            ${y.notlar?`<div style="font-size:12px;color:#888;margin-top:3px">${y.notlar}</div>`:''}
+            ${enIyiAn}
+            ${fotoBtn}
+          </div>
+          ${y.puan?`<span style="color:#E89B1D;font-size:12px;flex-shrink:0">${'★'.repeat(Number(y.puan))}</span>`:''}
+        </div>
+      </div>`;
+    }).join('');
+    return `<div style="margin-bottom:16px">
+      <div style="font-size:13px;font-weight:600;color:#1D9E75;margin-bottom:6px;display:flex;align-items:center;gap:6px">
+        <span>📍</span> ${s} <span style="font-size:11px;color:#bbb;font-weight:400">${sYerler.length} kayıt</span>
+      </div>
+      ${yerListesi || '<div style="font-size:12px;color:#bbb;padding:4px 0">Detay eklenmemiş</div>'}
+    </div>`;
+  }).join('');
+
+  // Detail paneli göster
+  document.getElementById('ulke-detail-title').textContent = flagEmoji(ulke) + ' ' + ulke;
+  document.getElementById('ulke-detail-sub').textContent = sehirler.length + ' şehir · ' + yerler.length + ' kayıt';
+  document.getElementById('ulke-detail-body').innerHTML = sehirIcerik;
+  showSection('ulke-detail', null);
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+}
+
+// --- FILTERS ---
+function populateFilters(){
+  const ulkeler = [...new Set(allYerler.map(y=>y.ulke).filter(Boolean))];
+  const sel = document.getElementById('fil-ulke');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Tüm ülkeler</option>' + ulkeler.map(u=>`<option ${u===cur?'selected':''}>${u}</option>`).join('');
+
+  // Datalist for form
+  document.getElementById('ulke-list').innerHTML = ulkeler.map(u=>`<option value="${u}">`).join('');
+  const sehirler = [...new Set(allYerler.map(y=>y.sehir).filter(Boolean))];
+  document.getElementById('sehir-list').innerHTML = sehirler.map(s=>`<option value="${s}">`).join('');
+}
+
+// --- YERLER ---
+function renderYerler(list){
+  const data = list !== undefined ? list : allYerler;
+  const el = document.getElementById('yerler-list');
+  if(!data.length){el.innerHTML='<div class="empty-state">Kayıt bulunamadı</div>';return;}
+  el.innerHTML = data.map(y=>`
+    <div class="place-row">
+      <div class="place-cat ${catClass(y.kategori)}">${catEmoji(y.kategori)}</div>
+      <div class="place-info">
+        <div class="place-name">${y.yer_adi}</div>
+        <div class="place-loc">${String(y.sehir||'').trim()}, ${String(y.ulke||'').trim()} · ${String(y.kategori||'').trim()} · ${y.tarih||''}</div>
+        ${y.notlar?`<div style="font-size:12px;color:#888;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px">${y.notlar}</div>`:''}
+      </div>
+      <div class="stars" style="flex-shrink:0">${starStr(Number(y.puan))}</div>
+      <button class="place-del" onclick="deleteYer('${y.id}')" title="Sil">×</button>
+    </div>`).join('');
+}
+
+function filterYerler(){
+  const ulke = document.getElementById('fil-ulke').value;
+  const kat = document.getElementById('fil-kat').value;
+  const puan = Number(document.getElementById('fil-puan').value) || 0;
+  const filtered = allYerler.filter(y=>{
+    const yUlke = String(y.ulke||'').trim();
+    const yKat = String(y.kategori||'').trim();
+    const yPuan = Number(y.puan)||0;
+    return (!ulke || yUlke===ulke) &&
+           (!kat || yKat===kat) &&
+           (!puan || yPuan>=puan);
+  });
+  renderYerler(filtered);
+}
+
+// --- FORM ---
+function setRating(n){
+  currentRating = n;
+  document.querySelectorAll('.star-btn').forEach((b,i)=>b.classList.toggle('lit',i<n));
+}
+
+async function geocodeSehir(){
+  const sehir = document.getElementById('f-sehir').value.trim();
+  const ulke = document.getElementById('f-ulke').value.trim();
+  if(!sehir) return;
+
+  const latEl = document.getElementById('f-lat');
+  const lngEl = document.getElementById('f-lng');
+  const status = document.getElementById('lat-status');
+
+  // Zaten dolu ise dokunma
+  if(latEl.value && lngEl.value) return;
+
+  status.textContent = '↻ aranıyor...';
+  const q = ulke ? `${sehir}, ${ulke}` : sehir;
+
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`, {
+      headers: { 'Accept-Language': 'tr', 'User-Agent': 'GGGeziRehberi/1.0' }
+    });
+    const data = await res.json();
+    if(data && data[0]){
+      latEl.value = parseFloat(data[0].lat).toFixed(4);
+      lngEl.value = parseFloat(data[0].lon).toFixed(4);
+      status.textContent = '✓ bulundu';
+      setTimeout(()=>status.textContent='', 2000);
+    } else {
+      status.textContent = '— bulunamadı';
+      setTimeout(()=>status.textContent='', 2000);
+    }
+  } catch(e){
+    status.textContent = '— hata';
+    setTimeout(()=>status.textContent='', 2000);
+  }
+}
+
+function clearForm(){
+  ['f-ulke','f-sehir','f-ad','f-not','f-an','f-foto','f-lat','f-lng','f-tarih'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('lat-status').textContent='';
+  document.getElementById('f-ekleyen').value='Gonca';
+  setRating(0);
+  document.getElementById('save-status').textContent='';
+}
+
+async function saveYer(){
+  const ulke = document.getElementById('f-ulke').value.trim();
+  const sehir = document.getElementById('f-sehir').value.trim();
+  const tarih = document.getElementById('f-tarih').value;
+  if(!ulke||!sehir||!tarih){showToast('Ülke, şehir ve tarih zorunlu!',true);return;}
+  const ad = document.getElementById('f-ad').value.trim();
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled=true; btn.textContent='Kaydediliyor...';
+  document.getElementById('save-status').textContent='';
+
+  try {
+    const res = await postAPI({
+      action:'addYer',
+      data:{
+        yer_adi: ad,
+        ulke, sehir,
+        kategori: document.getElementById('f-kat').value,
+        puan: currentRating||0,
+        tarih: document.getElementById('f-tarih').value,
+        notlar: document.getElementById('f-not').value,
+        en_iyi_an: document.getElementById('f-an').value,
+        fotograf: document.getElementById('f-foto').value,
+        lat: document.getElementById('f-lat').value,
+        lng: document.getElementById('f-lng').value,
+        ekleyen: document.getElementById('f-ekleyen').value||'Gonca'
+      }
+    });
+    if(res.success){
+      showToast('✓ Sheets\'e kaydedildi!');
+      clearForm();
+      await loadAll();
+    } else {
+      showToast('Hata: '+(res.error||'Bilinmeyen'), true);
+    }
+  } catch(e){
+    showToast('Bağlantı hatası', true);
+  }
+  btn.disabled=false; btn.textContent='Kaydet → Sheets';
+}
+
+async function deleteYer(id){
+  if(!confirm('Bu kaydı silmek istediğine emin misin?')) return;
+  try {
+    const res = await postAPI({action:'deleteYer', id});
+    if(res.success){
+      showToast('Silindi');
+      await loadAll();
+    } else {
+      showToast('Silinemedi', true);
+    }
+  } catch(e){showToast('Hata',true)}
+}
+
+// --- HARİTA ---
+function initMap(){
+  if(leafletMap) { refreshMapMarkers(); return; }
+  leafletMap = L.map('map').setView([44,18],4);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+    attribution:'© OpenStreetMap © CARTO', subdomains:'abcd', maxZoom:19
+  }).addTo(leafletMap);
+  refreshMapMarkers().then(()=>drawRoute());
+}
+
+function markerIcon(color){
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:12px;height:12px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.3)"></div>`,
+    iconAnchor:[6,6]
+  });
+}
+
+const geocodeCache = {};
+
+async function geocodeCity(sehir, ulke){
+  const key = sehir + '|' + ulke;
+  if(geocodeCache[key]) return geocodeCache[key];
+  try {
+    const q = ulke ? `${sehir}, ${ulke}` : sehir;
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`,
+      {headers:{'Accept-Language':'tr','User-Agent':'GGGeziRehberi/1.0'}});
+    const data = await res.json();
+    if(data && data[0]){
+      const coords = {lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon)};
+      geocodeCache[key] = coords;
+      return coords;
+    }
+  } catch(e){}
+  return null;
+}
+
+async function refreshMapMarkers(filterCat){
+  mapMarkers.forEach(m=>leafletMap.removeLayer(m));
+  mapMarkers=[];
+
+  const data = filterCat&&filterCat!=='all'
+    ? allYerler.filter(y=>y.kategori===filterCat)
+    : allYerler;
+
+  // Şehir bazında grupla
+  const sehirMap = {};
+  data.forEach(y=>{
+    const key = (y.sehir||'')+'|'+(y.ulke||'');
+    if(!sehirMap[key]) sehirMap[key] = {sehir:y.sehir, ulke:y.ulke, yerler:[], lat:null, lng:null};
+    // Geçerli koordinat varsa al
+    const la = Number(y.lat), ln = Number(y.lng);
+    if(la>=-90&&la<=90&&ln>=-180&&ln<=180&&la&&ln){
+      sehirMap[key].lat = la;
+      sehirMap[key].lng = ln;
+    }
+    sehirMap[key].yerler.push(y);
+  });
+
+  // Her şehir için pin ekle
+  for(const [key, s] of Object.entries(sehirMap)){
+    let lat = s.lat, lng = s.lng;
+    // Koordinat yoksa geocode yap
+    if(!lat || !lng){
+      const coords = await geocodeCity(s.sehir, s.ulke);
+      if(coords){ lat=coords.lat; lng=coords.lng; }
+    }
+    if(!lat || !lng) continue;
+
+    const yerListesi = s.yerler.filter(y=>y.yer_adi)
+      .map(y=>`<div style="font-size:12px;padding:3px 0;border-bottom:1px solid #f5f5f3;color:#444">${catEmoji(y.kategori)} ${y.yer_adi}</div>`)
+      .join('');
+
+    const icon = L.divIcon({
+      className:'',
+      html:`<div style="background:#1a1a1a;color:#fff;font-size:12px;font-weight:500;padding:5px 10px;border-radius:16px;white-space:nowrap;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.2)">${s.sehir}</div>`,
+      iconAnchor:[0,0]
+    });
+
+    const m = L.marker([lat, lng], {icon})
+      .addTo(leafletMap)
+      .bindPopup(`<div style="font-family:sans-serif;min-width:160px;max-width:220px">
+        <div style="font-size:14px;font-weight:600;margin-bottom:2px">${s.sehir}</div>
+        <div style="font-size:12px;color:#888;margin-bottom:8px">${s.ulke} · ${s.yerler.length} kayıt</div>
+        ${yerListesi || '<div style="font-size:12px;color:#bbb">Detay eklenmemiş</div>'}
+      </div>`,{maxWidth:240});
+    mapMarkers.push(m);
+  }
+}
+
+function mapFilter(cat, el){
+  document.querySelectorAll('.mf-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  refreshMapMarkers(cat).then(()=>drawRoute());
+}
+
+function toggleRoute(el){
+  if(window._routeLine && leafletMap.hasLayer(window._routeLine)){
+    leafletMap.removeLayer(window._routeLine);
+    window._routeLine = null;
+    el.classList.remove('active');
+    el.textContent = '🗺 Rotayı göster';
+  } else {
+    drawRoute();
+    el.classList.add('active');
+    el.textContent = '🗺 Rotayı gizle';
+  }
+}
+
+function drawRoute(){
+  if(!leafletMap) return;
+  // Tarihe göre sıralı, koordinatı olan yerler
+  const sorted = [...allYerler]
+    .filter(y=>y.lat&&y.lng&&y.tarih)
+    .filter(y=>{const la=Number(y.lat),ln=Number(y.lng);return la>=-90&&la<=90&&ln>=-180&&ln<=180;})
+    .sort((a,b)=>String(a.tarih).localeCompare(String(b.tarih)));
+
+  if(sorted.length < 2) return;
+
+  // Şehir merkezlerini al (tekrar eden şehirleri atla)
+  const seen = new Set();
+  const points = [];
+  sorted.forEach(y=>{
+    const key = y.sehir+'|'+y.ulke;
+    if(!seen.has(key)){
+      seen.add(key);
+      points.push([Number(y.lat), Number(y.lng)]);
+    }
+  });
+
+  if(window._routeLine) leafletMap.removeLayer(window._routeLine);
+  window._routeLine = L.polyline(points, {
+    color:'#1D9E75', weight:2.5, dashArray:'8 6', opacity:0.7
+  }).addTo(leafletMap);
+}
+
+// --- AGENT ---
+async function askAgent(){
+  const q = document.getElementById('agent-q').value.trim();
+  if(!q) return;
+  document.getElementById('agent-q').value='';
+  const chat = document.getElementById('agent-chat');
+
+  chat.innerHTML += `<div class="agent-msg user">${q}</div>`;
+  chat.innerHTML += `<div class="agent-msg" id="agent-loading"><div class="loading-dots"><span></span><span></span><span></span></div></div>`;
+  chat.scrollTop = chat.scrollHeight;
+
+  const context = `Sen bir seyahat asistanısın. Kullanıcının Google Sheets'teki seyahat defteri şunları içeriyor:
+${allYerler.map(y=>`- ${y.yer_adi} | ${y.sehir}, ${y.ulke} | ${y.kategori} | Puan: ${y.puan}/5 | Not: ${y.notlar||'-'}`).join('\n')}
+
+Toplam ${allYerler.length} kayıt var. Bu verilere dayanarak kullanıcının sorusunu Türkçe olarak samimi, kısa ve somut şekilde cevapla.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system: context,
+        messages:[{role:'user',content:q}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'Bir hata oluştu.';
+    document.getElementById('agent-loading').outerHTML = `<div class="agent-msg">${reply.replace(/\n/g,'<br>')}</div>`;
+  } catch(e){
+    document.getElementById('agent-loading').outerHTML = `<div class="agent-msg" style="color:#E24B4A">Bağlantı hatası oluştu.</div>`;
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// --- INIT ---
+loadAll();
+</script>
+</body>
+</html>
